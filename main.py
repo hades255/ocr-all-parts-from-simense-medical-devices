@@ -107,19 +107,24 @@ def calculate_left(img, left, center, right):
     cropped = crop_image(img, (0, H, left, right_b))
 
     left_title, left_page, left_reference = calculate_left_header(cropped)
-    print("left-", left_title, left_page, left_reference)
+    # print("left-", left_title, left_page, left_reference)
     H, W = cropped.shape[:2]
     main_img = crop_image(cropped, (22, H, 0, W))
-    # structured_data = calculate_left_ocr_main_content(
-    #     main_img, left_title, left_page, left_reference
-    # )
-    # print(structured_data)
+
     color_params = {
         "selected": dict(h=207, s_low=98.0, s_high=100.0, v_low=82.3, v_high=86.3),
     }
     detector = ColorBlockDetector(color_params)
     results = detector.detect(main_img)
-    print(results)
+    selected_box = None
+    if results and results["selected"]:
+        selected_box = results["selected"][0]
+
+    structured_data, selected = calculate_left_ocr_main_content(
+        main_img, [left_title, left_page, left_reference], selected_box
+    )
+
+    return structured_data, selected
 
 
 def calculate_left_header(img):
@@ -143,12 +148,10 @@ def calculate_left_header(img):
     return left_title, left_page, left_reference
 
 
-def calculate_left_ocr_main_content(img, left_title, left_page, left_reference):
+def calculate_left_ocr_main_content(img, starts, selected_box):
     ocr_res = ocr.ocr(img, cls=True)
     if ocr_res and ocr_res[0] and len(ocr_res[0]):
-        data = calculate_left_ocr_to_structured_table(
-            ocr_res, [left_title, left_page, left_reference]
-        )
+        data = calculate_left_ocr_to_structured_table(ocr_res, starts, selected_box)
         return data
     return []
 
@@ -156,6 +159,7 @@ def calculate_left_ocr_main_content(img, left_title, left_page, left_reference):
 def calculate_left_ocr_to_structured_table(
     ocr_result,
     starts=[0, 410.0, 445.0],
+    selected_box=None,
     y_threshold=10,
 ):
     lines = []
@@ -189,12 +193,14 @@ def calculate_left_ocr_to_structured_table(
     if row and len(row) == 5:
         lines.append(row)
 
-    structured_data = calculate_left_build_hierarchy(lines)
+    data = calculate_left_build_hierarchy(lines, selected_box)
 
-    return structured_data
+    return data
 
 
-def calculate_left_build_hierarchy(data, base_interval=20.0, child_offset=12.0):
+def calculate_left_build_hierarchy(
+    data, selected_box=None, base_interval=20.0, child_offset=12.0
+):
     if not data:
         return []
 
@@ -213,19 +219,33 @@ def calculate_left_build_hierarchy(data, base_interval=20.0, child_offset=12.0):
             else 3
         )
 
-    # for d in data:
-    #     if any(abs(d["start"] - other + child_offset) <= tolerance for other in starts):
-    #         pass
-
     root = []
     stack = []
 
+    selected_line = None
+
     for item in data:
+        title = calculate_left_normalize_text(item["title"])
+        selected = False
+        if selected_box:
+            selected = (
+                item["h"] > selected_box[1]
+                and item["h"] < selected_box[1] + selected_box[3]
+            )
+        if selected:
+            selected_line = {
+                "title": title,
+                "page": item["page"],
+                "reference": item["reference"],
+                "box": selected_box,
+            }
         node = {
-            "title": item["title"].strip(),
+            "title": title,
             "page": item["page"],
             "reference": item["reference"],
+            "start": item["start"] or 0,
             "h": item["h"] or 0,
+            "selected": selected,
             "children": [],
         }
         level = item["level"]
@@ -240,7 +260,30 @@ def calculate_left_build_hierarchy(data, base_interval=20.0, child_offset=12.0):
 
         stack.append((level, node))
 
-    return root
+    return root, selected_line
+
+
+def calculate_left_normalize_titles(data):
+    if isinstance(data, list):
+        for item in data:
+            calculate_left_normalize_titles(item)
+    elif isinstance(data, dict):
+        if "title" in data:
+            data["title"] = calculate_left_normalize_text(data["title"])
+        if "children" in data and isinstance(data["children"], list):
+            calculate_left_normalize_titles(data["children"])
+    return data
+
+
+def calculate_left_normalize_text(text: str) -> str:
+    if not isinstance(text, str):
+        return text
+
+    text = text.strip()
+    if text and text.startswith(("e ", "B ", "8 ", "] ")):
+        text = text[2:].strip()
+
+    return text
 
 
 # ====  end left side ====
