@@ -1,7 +1,7 @@
 import re
 import numpy as np
 from processes.color_block_detector import ColorBlockDetector
-from utils.image_utils import crop_image
+from utils.image_utils import crop_image, crop_white_background
 
 
 class ProcessLeft:
@@ -13,11 +13,12 @@ class ProcessLeft:
         base_interval=20,
         child_offset=12,
         unnecessary_prefixes=("e ", "B ", "8 ", "] "),
+        selected_color_param=dict(
+            h=207, s_low=98.0, s_high=100.0, v_low=82.3, v_high=86.3
+        ),
     ):
         self.ocr = ocr
-        self.selected_color_param = dict(
-            h=207, s_low=98.0, s_high=100.0, v_low=82.3, v_high=86.3
-        )
+        self.selected_color_param = selected_color_param
         color_params = {"selected": self.selected_color_param}
         self.detector = ColorBlockDetector(color_params)
         self.header_size = header_size
@@ -35,7 +36,7 @@ class ProcessLeft:
         left = 0
         right_b = int(min((center or 0), right or 0))
 
-        cropped = crop_image(img, (0, H, left, right_b))
+        cropped = crop_white_background(crop_image(img, (0, H, left, right_b - 10)))
 
         left_title, left_page, left_reference = self.calculate_left_header(cropped)
         H, W = cropped.shape[:2]
@@ -89,6 +90,7 @@ class ProcessLeft:
         row = {}
         for line in ocr_result[0]:
             box, (text, _) = line
+            text = text.strip()
             avg_y = np.mean([p[1] for p in box])
             avg_x = np.mean([p[0] for p in box])
 
@@ -98,21 +100,22 @@ class ProcessLeft:
             header = (
                 "title"
                 if avg_x < starts[1]
-                else "page"
+                else None
                 if avg_x < starts[2]
                 else "reference"
             )
 
             if abs(avg_y - current_y) > self.y_threshold:
-                if len(row) == 5:
+                if len(row) == 4:
                     lines.append(row)
                 row = {}
                 current_y = avg_y
             if header == "title":
                 row["start"] = (box[0][0] + box[3][0]) / 2
                 row["h"] = avg_y
-            row[header] = text
-        if row and len(row) == 5:
+            if header:
+                row[header] = text
+        if row and len(row) == 4:
             lines.append(row)
 
         data = self.calculate_left_build_hierarchy(lines, selected_box)
@@ -152,19 +155,10 @@ class ProcessLeft:
                     and item["h"] < selected_box[1] + selected_box[3]
                 )
             if selected:
-                selected_line = {
-                    "title": title,
-                    "page": item["page"],
-                    "reference": item["reference"],
-                    "box": selected_box,
-                }
+                selected_line = {"title": title, "reference": item["reference"]}
             node = {
                 "title": title,
-                "page": item["page"],
                 "reference": item["reference"],
-                "start": item["start"] or 0,
-                "h": item["h"] or 0,
-                "selected": selected,
                 "children": [],
             }
             level = item["level"]

@@ -1,0 +1,112 @@
+import re
+import numpy as np
+from utils.image_utils import crop_image, crop_white_background
+from processes.color_block_detector import ColorBlockDetector
+
+
+class ProcessRight:
+    def __init__(
+        self,
+        ocr=None,
+        header_size=22,
+        y_threshold=10,
+        base_interval=20,
+        child_offset=12,
+        unnecessary_prefixes=("e ", "B ", "8 ", "] "),
+        selected_color_param=dict(h=0, s_low=0, s_high=2, v_low=73.3, v_high=77.3),
+    ):
+        self.ocr = ocr
+        self.header_size = header_size
+        self.y_threshold = y_threshold
+        self.base_interval = base_interval
+        self.child_offset = child_offset
+        self.unnecessary_prefixes = unnecessary_prefixes
+        self.selected_color_param = selected_color_param
+        color_params = {"selected": self.selected_color_param}
+        self.detector = ColorBlockDetector(color_params)
+        pass
+
+    def process(self, img, right):
+        if self.ocr is None or right == 0:
+            return None, None
+
+        H, W = img.shape[:2]
+
+        cropped = crop_image(img, (5, H, int(right), W))
+        H, W = cropped.shape[:2]
+        parent = self.get_parent(cropped)
+        cropped = crop_image(cropped, (20, H, 0, W))
+        H, W = cropped.shape[:2]
+
+        headers, h, empty = self.get_header(cropped)
+        if empty:
+            return parent, []
+
+        cropped = crop_white_background(
+            crop_image(cropped, (0, H, headers[0], headers[2]))
+        )
+        H, W = cropped.shape[:2]
+        roi = crop_image(cropped, (h, H, 0, W))
+        ocr_res = self.ocr.ocr(roi, cls=True)
+        entires = []
+        cur = None
+        div_point = headers[1] - headers[0]
+        if ocr_res and ocr_res[0] and len(ocr_res[0]):
+            for line in ocr_res[0]:
+                box, (text, _) = line
+                text = text.strip()
+                avg_x = np.mean([p[0] for p in box])
+                if avg_x < div_point:
+                    if cur:
+                        entires.append(cur)
+                    if text and len(text) == 8 and text.isdigit():
+                        cur = {"reference": text}
+                    else:
+                        cur = None
+                elif avg_x > div_point:
+                    if cur:
+                        if "title" in cur:
+                            if "comment" in cur:
+                                cur["comment"] = f"{cur['comment']} \n {text}"
+                            else:
+                                cur["comment"] = text
+                        else:
+                            cur["title"] = text
+        if cur:
+            entires.append(cur)
+        return parent, entires
+
+    def get_header(self, img):
+        results = self.detector.detect(img)
+        sb = None
+        if results and results["selected"]:
+            sb = results["selected"][0]
+
+        roi = crop_image(img, (sb[1], sb[1] + sb[3], sb[0], sb[0] + sb[2]))
+        ocr_res = self.ocr.ocr(roi, cls=True)
+
+        headers = [0, 0, 0]
+        if ocr_res and ocr_res[0] and len(ocr_res[0]):
+            for line in ocr_res[0]:
+                box, (text, _) = line
+                text = text.strip()
+                if re.search("Part-No", text):
+                    headers[0] = int(box[0][0])
+                if re.search("Description", text):
+                    headers[1] = int(box[0][0])
+                if re.search("TC", text):
+                    headers[2] = int(box[0][0])
+        return headers, sb[1] + sb[3], all(x == 0 for x in headers)
+
+    def get_parent(self, img):
+        parent = None
+        _, W = img.shape[:2]
+        roi = crop_image(img, (0, 20, 0, W))
+        ocr_res = self.ocr.ocr(roi, cls=True)
+        if ocr_res and ocr_res[0] and len(ocr_res[0]):
+            for line in ocr_res[0]:
+                _, (text, _) = line
+                text = text.strip()
+                if text and len(text) == 8 and text.isdigit():
+                    parent = text
+        return parent
