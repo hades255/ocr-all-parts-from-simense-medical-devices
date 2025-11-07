@@ -3,17 +3,23 @@ import numpy as np
 
 
 def crop_image(image, roi):
-    """Crop an image given ROI coordinates."""
-    x1, y1, x2, y2 = roi
+    y1, y2, x1, x2 = roi
     return image[y1:y2, x1:x2]
 
 
-def crop_white_background(image, threshold=245):
-    """Crop out white borders around the object."""
-    gray = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY)
+def crop_white_background(img, threshold=245):
+    gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
+
     mask = gray < threshold
-    coords = cv2.findNonZero(mask.astype(np.uint8))
-    if coords is None:
-        return image
-    x, y, w, h = cv2.boundingRect(coords)
-    return image[y : y + h, x : x + w]
+
+    coords = np.argwhere(mask)
+
+    if coords.size == 0:
+        return img
+
+    y0, x0 = coords.min(axis=0)
+    y1, x1 = coords.max(axis=0) + 1
+
+    cropped = img[y0:y1, x0:x1]
+
+    return cropped
