@@ -15,7 +15,7 @@ class ProcessCenter:
         H, _ = img.shape[:2]
 
         cropped = crop_white_background(
-            crop_image(img, (30, H, int(center), int(right - 20)))
+            crop_image(img, (30, H, int(center), int(right - 20))), 155, 20
         )
 
         random_name = str(uuid.uuid4()) + ".png"

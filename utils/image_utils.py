@@ -8,8 +8,9 @@ def crop_image(image, roi):
     return image[y1:y2, x1:x2]
 
 
-def crop_white_background(img, threshold=245):
+def crop_white_background(img, threshold=245, padding=0):
     gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
+    H, W = img.shape[:2]
 
     mask = gray < threshold
 
@@ -20,6 +21,10 @@ def crop_white_background(img, threshold=245):
 
     y0, x0 = coords.min(axis=0)
     y1, x1 = coords.max(axis=0) + 1
+    y0 = int(y0 - padding if y0 - padding > 0 else 0)
+    y1 = int(y1 + padding if y1 + padding < H else H)
+    x0 = int(x0 - padding if x0 - padding > 0 else 0)
+    x1 = int(x1 + padding if x1 + padding < W else W)
 
     cropped = img[y0:y1, x0:x1]
 
