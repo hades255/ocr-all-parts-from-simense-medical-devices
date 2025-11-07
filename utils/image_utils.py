@@ -1,5 +1,6 @@
 import cv2
 import numpy as np
+import matplotlib.pyplot as plt
 
 
 def crop_image(image, roi):
@@ -23,3 +24,33 @@ def crop_white_background(img, threshold=245):
     cropped = img[y0:y1, x0:x1]
 
     return cropped
+
+
+def show_image(title, img, cmap="gray", export=False, show=False, ocr_res=None):
+    if ocr_res and len(ocr_res) and ocr_res[0] is not None:
+        for line in ocr_res[0]:
+            box, (text, _) = line
+            box = np.array(box).astype(int)
+
+            cv2.polylines(img, [box], isClosed=True, color=(0, 255, 0), thickness=1)
+
+            x, y = int(box[0][0]) + 2, int(box[0][1]) + 2
+            cv2.putText(
+                img,
+                f"{text}",
+                (x, y),
+                cv2.FONT_HERSHEY_SIMPLEX,
+                0.5,
+                (255, 0, 0),
+                1,
+                cv2.LINE_AA,
+            )
+
+    if export and title:
+        cv2.imwrite(title, img)
+    if show:
+        plt.figure(figsize=(8, 6))
+        plt.title(title)
+        plt.imshow(img, cmap=cmap)
+        plt.axis("off")
+        plt.show()
