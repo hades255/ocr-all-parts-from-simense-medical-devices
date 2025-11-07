@@ -8,6 +8,7 @@ from utils.text_utils import structuring_text
 from paddleocr import PaddleOCR
 import numpy as np
 import matplotlib.pyplot as plt
+from color_block_detector import ColorBlockDetector
 
 
 ocr = None
@@ -109,10 +110,16 @@ def calculate_left(img, left, center, right):
     print("left-", left_title, left_page, left_reference)
     H, W = cropped.shape[:2]
     main_img = crop_image(cropped, (22, H, 0, W))
-    structured_data = calculate_left_ocr_main_content(
-        main_img, left_title, left_page, left_reference
-    )
-    print(structured_data)
+    # structured_data = calculate_left_ocr_main_content(
+    #     main_img, left_title, left_page, left_reference
+    # )
+    # print(structured_data)
+    color_params = {
+        "selected": dict(h=207, s_low=98.0, s_high=100.0, v_low=82.3, v_high=86.3),
+    }
+    detector = ColorBlockDetector(color_params)
+    results = detector.detect(main_img)
+    print(results)
 
 
 def calculate_left_header(img):
@@ -181,10 +188,6 @@ def calculate_left_ocr_to_structured_table(
         row[header] = text
     if row and len(row) == 5:
         lines.append(row)
-
-    print("============================")
-    print(lines)
-    print("============================")
 
     structured_data = calculate_left_build_hierarchy(lines)
 
