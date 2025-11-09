@@ -42,9 +42,9 @@ class ProcessRight:
         if empty:
             return parent, []
 
-        cropped = crop_white_background(
-            crop_image(cropped, (0, H, headers[0], headers[2]))
-        )
+        cropped = crop_image(cropped, (0, H, headers[0], headers[2]))
+        cropped = crop_white_background(cropped)
+
         H, W = cropped.shape[:2]
         roi = crop_image(cropped, (h, H, 0, W))
         ocr_res = self.ocr.ocr(roi, cls=True)
@@ -58,8 +58,11 @@ class ProcessRight:
                 avg_x = np.mean([p[0] for p in box])
                 if avg_x < div_point:
                     if cur:
-                        entires.append(cur)
-                    if text and len(text) == 8 and text.isdigit():
+                        if "title" in cur:
+                            if "comment" not in cur:
+                                cur["comment"] = ""
+                            entires.append(cur)
+                    if text and len(text) == 8 and text.isdigit():  #   todo
                         cur = {"reference": text}
                     else:
                         cur = None
@@ -73,7 +76,10 @@ class ProcessRight:
                         else:
                             cur["title"] = text
         if cur:
-            entires.append(cur)
+            if "title" in cur:
+                if "comment" not in cur:
+                    cur["comment"] = ""
+                entires.append(cur)
         return parent, entires
 
     def get_header(self, img):
@@ -90,12 +96,17 @@ class ProcessRight:
             for line in ocr_res[0]:
                 box, (text, _) = line
                 text = text.strip()
-                if re.search("Part-No", text):
+                if re.search(r"Part-No|Part", text):
                     headers[0] = int(box[0][0])
-                if re.search("Description", text):
+                    continue
+                if re.search(r"Description|Desc", text):
                     headers[1] = int(box[0][0])
-                if re.search("TC", text):
+                    continue
+                if re.search(r"TC|IC|C|NS|W|KG", text):
                     headers[2] = int(box[0][0])
+                    break
+        if headers[2] == 0:
+            headers[2] = headers[1] + 400
         return headers, sb[1] + sb[3], all(x == 0 for x in headers)
 
     def get_parent(self, img):

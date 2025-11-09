@@ -18,7 +18,7 @@ class ProcessMain:
 
     def run(self, input_image):
         start_time = datetime.datetime.now()
-        # print("start: ", start_time, input_image)
+        print("start: ", input_image)
         orig_img = cv2.imread(input_image)
 
         H, W = orig_img.shape[:2]
@@ -27,7 +27,6 @@ class ProcessMain:
         H, W = main_img.shape[:2]
 
         left, center, right = self._calculate_ROIs(main_img)
-        # left, center, right = 0, 654, 1294
         # print("left, center, right", left, center, right)
 
         main_img = crop_image(main_img, (20, H, 0, W))
@@ -52,10 +51,10 @@ class ProcessMain:
         # print("=================")
 
         #   ============= start center
-        process_center = ProcessCenter()
+        process_center = ProcessCenter(input_image)
         file_path = process_center.process(main_img, center, right)
 
-        # result = self._process_all(
+        # result = self._process_all(   #   use children
         #     parent, selected, file_path, entires, structured_data
         # )
 
@@ -228,5 +227,4 @@ class ProcessMain:
                 }
             )
 
-        print(result)
         return result

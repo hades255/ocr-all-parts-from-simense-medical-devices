@@ -39,7 +39,7 @@ def show_image(title, img, cmap="gray", export=False, show=False, ocr_res=None):
 
             cv2.polylines(img, [box], isClosed=True, color=(0, 255, 0), thickness=1)
 
-            x, y = int(box[0][0]) + 2, int(box[0][1]) + 2
+            x, y = int(box[0][0]) + 2, int(box[0][1]) + 8
             cv2.putText(
                 img,
                 f"{text}",
@@ -59,3 +59,18 @@ def show_image(title, img, cmap="gray", export=False, show=False, ocr_res=None):
         plt.imshow(img, cmap=cmap)
         plt.axis("off")
         plt.show()
+
+
+def keep_dark_regions(img, threshold=200):
+    img = np.asarray(img, dtype=np.uint8)
+
+    gray = (0.299 * img[..., 0] + 0.587 * img[..., 1] + 0.114 * img[..., 2]).astype(
+        np.uint8
+    )
+
+    mask = gray < threshold
+
+    result = np.ones_like(img) * 255
+
+    result[mask] = np.stack([gray[mask]] * 3, axis=-1)
+    return result
