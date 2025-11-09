@@ -20,12 +20,12 @@ class ProcessCenter:
         H, _ = img.shape[:2]
 
         cropped = crop_white_background(
-            crop_image(img, (30, H, int(center), int(right - 20))), 155, 20
+            crop_image(img, (30, H, int(center), int(right - 20))), 200, 20
         )
 
         file_name = self.input_image or (str(uuid.uuid4()) + ".png")
         file_path = os.path.join(FOLDER_PATH, file_name)
         cv2.imwrite(file_path, cropped)
-        print(f"Image saved as {file_name} in {FOLDER_PATH}/")
+        print(f"🟡 Image saved as {file_name} in {FOLDER_PATH}/")
 
         return file_name

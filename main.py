@@ -47,7 +47,7 @@ if __name__ == "__main__":
 
     # ==========================
 
-    # input_image = "input/SPC_WIN_2025-11-06_14-53-09_010.png"
+    # input_image = "input/SPC_WIN_2025-11-06_14-53-01_002.png"
     # result = processor.run(input_image)
     # file_name = os.path.basename(input_image)
     # save_to_json(result, f"results/{file_name}")

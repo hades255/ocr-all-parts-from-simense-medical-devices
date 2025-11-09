@@ -11,61 +11,67 @@ from utils.image_utils import crop_image
 
 class ProcessMain:
     def __init__(self):
+        print(f"🟠 Initializating main processor: {datetime.datetime.now()}")
         self.ocr = PaddleOCR(
             use_angle_cls=True, lang="en", use_gpu=True, show_log=False
         )
         pass
 
     def run(self, input_image):
-        start_time = datetime.datetime.now()
-        print("start: ", input_image)
-        orig_img = cv2.imread(input_image)
+        try:
+            start_time = datetime.datetime.now()
+            print("🔵", input_image)
+            orig_img = cv2.imread(input_image)
 
-        H, W = orig_img.shape[:2]
+            H, W = orig_img.shape[:2]
 
-        main_img = crop_image(orig_img, (80, H - 80, 10, W - 10))
-        H, W = main_img.shape[:2]
+            main_img = crop_image(orig_img, (80, H - 80, 10, W - 10))
+            H, W = main_img.shape[:2]
 
-        left, center, right = self._calculate_ROIs(main_img)
-        # print("left, center, right", left, center, right)
+            left, center, right = self._calculate_ROIs(main_img)
+            # print("left, center, right", left, center, right)
 
-        main_img = crop_image(main_img, (20, H, 0, W))
-        H, W = main_img.shape[:2]
+            main_img = crop_image(main_img, (20, H, 0, W))
+            H, W = main_img.shape[:2]
 
-        #   ============= start left
-        process_left = ProcessLeft(self.ocr)
-        structured_data, selected = process_left.process(main_img, left, center, right)
+            #   ============= start left
+            process_left = ProcessLeft(self.ocr)
+            structured_data, selected = process_left.process(
+                main_img, left, center, right
+            )
 
-        # print(selected)
-        # print("=================")
-        # print(structured_data)
-        # print("=================")
+            # print(selected)
+            # print("=================")
+            # print(structured_data)
+            # print("=================")
 
-        #   ============= start right
+            #   ============= start right
 
-        process_right = ProcessRight(self.ocr)
-        parent, entires = process_right.process(main_img, right)
-        # print(parent)
-        # print("=================")
-        # print(entires)
-        # print("=================")
+            process_right = ProcessRight(self.ocr)
+            parent, entires = process_right.process(main_img, right)
+            # print(parent)
+            # print("=================")
+            # print(entires)
+            # print("=================")
 
-        #   ============= start center
-        process_center = ProcessCenter(input_image)
-        file_path = process_center.process(main_img, center, right)
+            #   ============= start center
+            process_center = ProcessCenter(input_image)
+            file_path = process_center.process(main_img, center, right)
 
-        # result = self._process_all(   #   use children
-        #     parent, selected, file_path, entires, structured_data
-        # )
+            # result = self._process_all(   #   use children
+            #     parent, selected, file_path, entires, structured_data
+            # )
 
-        result = self._process_all_with_parent(
-            parent, selected, file_path, entires, structured_data
-        )
+            result = self._process_all_with_parent(
+                parent, selected, file_path, entires, structured_data
+            )
 
-        end_time = datetime.datetime.now()
-        # print("end: ", end_time, input_image)
-        print("start:", start_time, "end:", end_time, "elapsed:", end_time - start_time)
-        return result
+            end_time = datetime.datetime.now()
+            # print("end: ", end_time, input_image)
+            print(f"🟢 {start_time}~{end_time},  elapsed: {end_time - start_time}")
+            return result
+        except Exception as e:
+            print(f"🔴 {e}")
 
     def _calculate_ROIs(self, img):
         _, W = img.shape[:2]

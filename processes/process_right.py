@@ -65,7 +65,12 @@ class ProcessRight:
                     if text and len(text) == 8 and text.isdigit():  #   todo
                         cur = {"reference": text}
                     else:
-                        cur = None
+                        match = re.search(r"\((\d{8})\)", text)
+                        if match:
+                            number_part = match.group(1)
+                            cur = {"reference": number_part}
+                        else:
+                            cur = None
                 elif avg_x > div_point:
                     if cur:
                         if "title" in cur:
