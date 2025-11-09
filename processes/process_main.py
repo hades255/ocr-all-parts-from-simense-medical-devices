@@ -55,7 +55,11 @@ class ProcessMain:
         process_center = ProcessCenter()
         file_path = process_center.process(main_img, center, right)
 
-        result = self._process_all(
+        # result = self._process_all(
+        #     parent, selected, file_path, entires, structured_data
+        # )
+
+        result = self._process_all_with_parent(
             parent, selected, file_path, entires, structured_data
         )
 
@@ -116,9 +120,9 @@ class ProcessMain:
 
         return flat_list
 
-    def _add_file_path_to_all(self, flat_list, file_path, parent_ref):
+    def _add_file_path_to_all(self, flat_list, file_path, parent_refs):
         for item in flat_list:
-            if item["reference"] == parent_ref:
+            if item["reference"] in parent_refs:
                 item["file"] = [file_path]
             else:
                 item["file"] = []
@@ -171,11 +175,13 @@ class ProcessMain:
 
         flat_structured = self._flatten_structured_data(structured_data)
 
-        flat_structured = self._add_file_path_to_all(
-            flat_structured, file_path, parent_ref
-        )
-
         merged = self._merge_entires_and_structured(entires, flat_structured)
+
+        parent_refs = [item["reference"] for item in entires]
+        parent_refs.append(parent_ref)
+        parent_refs = list(set(parent_refs))
+
+        merged = self._add_file_path_to_all(merged, file_path, parent_refs)
 
         parent_item = next((x for x in merged if x["reference"] == parent_ref), None)
         if parent_item:
@@ -184,3 +190,43 @@ class ProcessMain:
             ]
 
         return merged
+
+    def _find_parent_reference(self, structured_data, target_ref, parent_ref=None):
+        for item in structured_data:
+            ref = item.get("reference")
+            children = item.get("children", [])
+
+            if ref == target_ref:
+                return parent_ref
+
+            result = self._find_parent_reference(children, target_ref, ref)
+            if result is not None:
+                return result
+
+        return None
+
+    def _process_all_with_parent(
+        self, parent, selected, file_path, entires, structured_data
+    ):
+        parent_ref = self._get_active_parent(selected, parent)
+
+        pparent_ref = self._find_parent_reference(structured_data, parent_ref)
+
+        result = []
+        for entire in entires:
+            _parent = (
+                pparent_ref if entire["reference"] == parent_ref else parent_ref
+            ) or parent_ref
+
+            result.append(
+                {
+                    "reference": entire["reference"],
+                    "title": entire["title"],
+                    "comment": entire["comment"],
+                    "parent": _parent,
+                    "file": file_path,
+                }
+            )
+
+        print(result)
+        return result
