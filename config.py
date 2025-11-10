@@ -1,3 +1,2 @@
-OUTPUT_PATH = "output/results.json"
-FOLDER_PATH = "output"
-JSON_FOLDER_PATH = "results"
+INPUT_FOLDER_NAME = "input"
+OUTPUT_FOLDER_NAME = "output"

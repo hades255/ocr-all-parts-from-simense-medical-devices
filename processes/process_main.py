@@ -10,8 +10,9 @@ from utils.image_utils import crop_image
 
 
 class ProcessMain:
-    def __init__(self):
+    def __init__(self, output_folder_path):
         print(f"🟠 Initializating main processor: {datetime.datetime.now()}")
+        self.output_folder_path = output_folder_path
         self.ocr = PaddleOCR(
             use_angle_cls=True, lang="en", use_gpu=True, show_log=False
         )
@@ -55,7 +56,9 @@ class ProcessMain:
             # print("=================")
 
             #   ============= start center
-            process_center = ProcessCenter(input_image)
+            process_center = ProcessCenter(
+                input_image=input_image, output_folder_path=self.output_folder_path
+            )
             file_path = process_center.process(main_img, center, right)
 
             # result = self._process_all(   #   use children

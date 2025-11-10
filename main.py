@@ -1,10 +1,8 @@
 import os
 import json
 import pandas as pd
-from config import JSON_FOLDER_PATH, FOLDER_PATH
+from config import INPUT_FOLDER_NAME, OUTPUT_FOLDER_NAME
 from processes.process_main import ProcessMain
-
-INPUT_FOLDER_NAME = "input"
 
 
 def save_to_csv(records, filename):
@@ -31,26 +29,30 @@ def get_image_files(folder_path, full_path=True):
 
 
 if __name__ == "__main__":
-    os.makedirs(JSON_FOLDER_PATH, exist_ok=True)
-    os.makedirs(FOLDER_PATH, exist_ok=True)
+    os.makedirs(OUTPUT_FOLDER_NAME, exist_ok=True)
 
-    processor = ProcessMain()
+    source_folder_name = "SPC_WIN_2025-11-07_08-29-56_082"
+    output_folder_path = f"{OUTPUT_FOLDER_NAME}/{source_folder_name}"
+    # output_folder_path = OUTPUT_FOLDER_NAME
+
+    processor = ProcessMain(output_folder_path)
 
     # ==========================
 
-    image_names = get_image_files(INPUT_FOLDER_NAME)
+    os.makedirs(output_folder_path, exist_ok=True)
+    image_names = get_image_files(f"{INPUT_FOLDER_NAME}/{source_folder_name}")
     for image_name in image_names:
         result = processor.run(image_name)
         file_name = os.path.basename(image_name)
-        save_to_json(result, f"results/{file_name}")
-        save_to_csv(result, f"results/{file_name}")
+        save_to_json(result, f"{output_folder_path}/{file_name}")
+        save_to_csv(result, f"{output_folder_path}/{file_name}")
 
     # ==========================
 
-    # input_image = "input/SPC_WIN_2025-11-06_14-53-01_002.png"
+    # input_image = "input/SPC_WIN_2025-11-07_08-26-03_021.png"
     # result = processor.run(input_image)
     # file_name = os.path.basename(input_image)
-    # save_to_json(result, f"results/{file_name}")
-    # save_to_csv(result, f"results/{file_name}")
+    # save_to_json(result, f"{output_folder_path}/{file_name}")
+    # save_to_csv(result, f"{output_folder_path}/{file_name}")
 
     # ==========================

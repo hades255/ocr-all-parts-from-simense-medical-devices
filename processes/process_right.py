@@ -1,6 +1,6 @@
 import re
 import numpy as np
-from utils.image_utils import crop_image, crop_white_background
+from utils.image_utils import crop_image, crop_white_background, show_image
 from processes.color_block_detector import ColorBlockDetector
 
 
@@ -31,9 +31,9 @@ class ProcessRight:
             return None, None
 
         H, W = img.shape[:2]
-
         cropped = crop_image(img, (5, H, int(right), W))
         H, W = cropped.shape[:2]
+
         parent = self.get_parent(cropped)
         cropped = crop_image(cropped, (20, H, 0, W))
         H, W = cropped.shape[:2]
@@ -51,27 +51,38 @@ class ProcessRight:
         entires = []
         cur = None
         div_point = headers[1] - headers[0]
+
         if ocr_res and ocr_res[0] and len(ocr_res[0]):
             for line in ocr_res[0]:
                 box, (text, _) = line
                 text = text.strip()
                 avg_x = np.mean([p[0] for p in box])
-                if avg_x < div_point:
+                start_x = box[0][0]
+                if avg_x < div_point or start_x < div_point / 2:  #   reference
                     if cur:
                         if "title" in cur:
                             if "comment" not in cur:
                                 cur["comment"] = ""
                             entires.append(cur)
-                    if text and len(text) == 8 and text.isdigit():  #   todo
+                    if text and len(text) == 8 and text.isdigit():  # 88888888
                         cur = {"reference": text}
                     else:
-                        match = re.search(r"\((\d{8})\)", text)
+                        match = re.search(r"\((\d{8})\)", text)  #   (88888888)
                         if match:
                             number_part = match.group(1)
                             cur = {"reference": number_part}
                         else:
-                            cur = None
-                elif avg_x > div_point:
+                            match = re.search(
+                                r"(\d{8})(.*)", text
+                            )  #   asd88888888asdasdasdsad
+                            if match:
+                                cur = {
+                                    "reference": match.group(1),
+                                    "title": match.group(2),
+                                }
+                            else:
+                                cur = None
+                elif avg_x > div_point:  #   title and comment
                     if cur:
                         if "title" in cur:
                             if "comment" in cur:
@@ -107,7 +118,7 @@ class ProcessRight:
                 if re.search(r"Description|Desc", text):
                     headers[1] = int(box[0][0])
                     continue
-                if re.search(r"TC|IC|C|NS|W|KG", text):
+                if re.search(r"TC|IC|C|NS|W|KG|T", text):
                     headers[2] = int(box[0][0])
                     break
         if headers[2] == 0:

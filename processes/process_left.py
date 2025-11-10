@@ -29,12 +29,12 @@ class ProcessLeft:
         pass
 
     def process(self, img, left, center, right):
-        if self.ocr is None:
-            return None, None
+        if self.ocr is None or (center == 0 and right == 0):
+            return [], None
 
         H, W = img.shape[:2]
         left = 0
-        right_b = int(min((center or 0), right or 0))
+        right_b = int(center or right)
 
         cropped = crop_white_background(crop_image(img, (0, H, left, right_b - 10)))
 
@@ -80,7 +80,7 @@ class ProcessLeft:
                 ocr_res, starts, selected_box
             )
             return data
-        return []
+        return [], None
 
     def calculate_left_ocr_to_structured_table(
         self, ocr_result, starts=[0, 410.0, 445.0], selected_box=None
