@@ -13,7 +13,7 @@ class ProcessRight:
         base_interval=20,
         child_offset=12,
         unnecessary_prefixes=("e ", "B ", "8 ", "] "),
-        selected_color_param=dict(h=0, s_low=0, s_high=2, v_low=73.3, v_high=77.3),
+        selected_color_param=dict(h=0, s_low=0, s_high=0.1, v_low=75.2, v_high=75.4),
     ):
         self.ocr = ocr
         self.header_size = header_size
@@ -39,8 +39,6 @@ class ProcessRight:
         H, W = cropped.shape[:2]
 
         headers, h, empty = self.get_header(cropped)
-        if empty:
-            return parent, []
 
         cropped = crop_image(cropped, (0, H, headers[0], headers[2]))
         cropped = crop_white_background(cropped)
@@ -53,50 +51,91 @@ class ProcessRight:
         div_point = headers[1] - headers[0]
 
         if ocr_res and ocr_res[0] and len(ocr_res[0]):
-            for line in ocr_res[0]:
-                box, (text, _) = line
-                text = text.strip()
-                avg_x = np.mean([p[0] for p in box])
-                start_x = box[0][0]
-                if avg_x < div_point or start_x < div_point / 2:  #   reference
-                    if cur:
-                        if "title" in cur:
-                            if "comment" not in cur:
-                                cur["comment"] = ""
-                            entires.append(cur)
-                    if text and len(text) == 8 and text.isdigit():  # 88888888
-                        cur = {"reference": text}
+            show_image("right", roi, ocr_res=ocr_res, show=True)
+            if empty:
+                last_h = -10
+                last_text = ""
+                for line in ocr_res[0]:
+                    box, (text, _) = line
+                    text = text.strip()
+                    avg_h = np.mean([p[1] for p in box])
+                    if avg_h > last_h + 10:
+                        if last_text:
+                            ref, title = self._get_reference_from_ocr_text(
+                                last_text, True
+                            )
+                            if ref:
+                                cur = {"reference": ref, "title": title, "comment": ""}
+                                entires.append(cur)
+                        last_h = avg_h
+                        last_text = text
                     else:
-                        match = re.search(r"\((\d{8})\)", text)  #   (88888888)
-                        if match:
-                            number_part = match.group(1)
-                            cur = {"reference": number_part}
+                        last_text += text
+                if last_text:
+                    ref, title = self._get_reference_from_ocr_text(last_text, True)
+                    if ref:
+                        cur = {"reference": ref, "title": title, "comment": ""}
+                        entires.append(cur)
+            else:
+                for line in ocr_res[0]:
+                    box, (text, _) = line
+                    text = text.strip()
+                    avg_x = np.mean([p[0] for p in box])
+                    start_x = box[0][0]
+                    if avg_x < div_point or start_x < div_point / 2:  #   reference
+                        if cur:
+                            if "title" in cur:
+                                if "comment" not in cur:
+                                    cur["comment"] = ""
+                                entires.append(cur)
+                        if text and len(text) == 8 and text.isdigit():  # 88888888
+                            cur = {"reference": text}
                         else:
-                            match = re.search(
-                                r"(\d{8})(.*)", text
-                            )  #   asd88888888asdasdasdsad
+                            match = re.search(r"\((\d{8})\)", text)  #   (88888888)
                             if match:
-                                cur = {
-                                    "reference": match.group(1),
-                                    "title": match.group(2),
-                                }
+                                number_part = match.group(1)
+                                cur = {"reference": number_part}
+                            else:  #   asd88888888asdasdasdsad
+                                ref, title = self._get_reference_from_ocr_text(text)
+                                if ref:
+                                    cur = {"reference": ref, "title": title}
+                                else:
+                                    cur = None
+                    elif avg_x > div_point:  #   title and comment
+                        if cur:
+                            if "title" in cur:
+                                if "comment" in cur:
+                                    cur["comment"] = f"{cur['comment']} \n {text}"
+                                else:
+                                    cur["comment"] = text
                             else:
-                                cur = None
-                elif avg_x > div_point:  #   title and comment
-                    if cur:
-                        if "title" in cur:
-                            if "comment" in cur:
-                                cur["comment"] = f"{cur['comment']} \n {text}"
-                            else:
-                                cur["comment"] = text
-                        else:
-                            cur["title"] = text
-        if cur:
-            if "title" in cur:
-                if "comment" not in cur:
-                    cur["comment"] = ""
-                entires.append(cur)
+                                cur["title"] = text
+                if cur:
+                    if "title" in cur:
+                        if "comment" not in cur:
+                            cur["comment"] = ""
+                        entires.append(cur)
+
         return parent, entires
+
+    def _get_reference_from_ocr_text(self, text, before=False):
+        ref = None
+        title = ""
+        if before:
+            match = re.search(r"^(.*?)\s*(\d{8})", text)
+            if match:
+                ref = match.group(2)
+                title = match.group(1)
+        else:
+            match = re.search(r"(\d{8})(.*)", text)
+            if match:
+                ref = match.group(1)
+                title = match.group(2)
+        if title.endswith("("):
+            title = title[:-1]
+        if title.startswith(">"):
+            title = title[1:]
+        return ref, title
 
     def get_header(self, img):
         results = self.detector.detect(img)
@@ -104,7 +143,10 @@ class ProcessRight:
         if results and results["selected"]:
             sb = results["selected"][0]
 
-        roi = crop_image(img, (sb[1], sb[1] + sb[3], sb[0], sb[0] + sb[2]))
+        x, y, w, h = sb
+        # h = 34
+
+        roi = crop_image(img, (y, y + h, x, x + w))
         ocr_res = self.ocr.ocr(roi, cls=True)
 
         headers = [0, 0, 0]
@@ -112,6 +154,8 @@ class ProcessRight:
             for line in ocr_res[0]:
                 box, (text, _) = line
                 text = text.strip()
+                if re.search("Product", text):
+                    return [0, 0, 400], sb[1] + sb[3], True
                 if re.search(r"Part-No|Part", text):
                     headers[0] = int(box[0][0])
                     continue
