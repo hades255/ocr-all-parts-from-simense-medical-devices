@@ -228,11 +228,11 @@ class ProcessMain:
 
             result.append(
                 {
-                    "reference": entire["reference"],
-                    "title": entire["title"],
-                    "comment": entire["comment"],
+                    "part": entire["reference"],
+                    "description": entire["title"],
+                    "note": entire["comment"],
                     "parent": _parent,
-                    "file": file_path,
+                    "image": file_path,
                 }
             )
 

@@ -51,7 +51,6 @@ class ProcessRight:
         div_point = headers[1] - headers[0]
 
         if ocr_res and ocr_res[0] and len(ocr_res[0]):
-            show_image("right", roi, ocr_res=ocr_res, show=True)
             if empty:
                 last_h = -10
                 last_text = ""
