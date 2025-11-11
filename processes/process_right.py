@@ -96,8 +96,10 @@ class ProcessRight:
                                 cur = {"reference": number_part}
                             else:  #   asd88888888asdasdasdsad
                                 ref, title = self._get_reference_from_ocr_text(text)
-                                if ref:
+                                if ref and title:
                                     cur = {"reference": ref, "title": title}
+                                elif ref:
+                                    cur = {"reference": ref}
                                 else:
                                     cur = None
                     elif avg_x > div_point:  #   title and comment
@@ -130,6 +132,9 @@ class ProcessRight:
             if match:
                 ref = match.group(1)
                 title = match.group(2)
+        title = title.strip()
+        if len(title) == 1 and not title.isalpha():
+            title = ""
         if title.endswith("("):
             title = title[:-1]
         if title.startswith(">"):
@@ -156,7 +161,10 @@ class ProcessRight:
                 if re.search("Product", text):
                     return [0, 0, 400], sb[1] + sb[3], True
                 if re.search(r"Part-No|Part", text):
-                    headers[0] = int(box[0][0])
+                    if re.search(r"ID", text):
+                        headers[0] = int(box[0][0] + 20)
+                    else:
+                        headers[0] = int(box[0][0])
                     continue
                 if re.search(r"Description|Desc", text):
                     headers[1] = int(box[0][0])
@@ -166,7 +174,7 @@ class ProcessRight:
                     break
         if headers[2] == 0:
             headers[2] = headers[1] + 400
-        return headers, sb[1] + sb[3], all(x == 0 for x in headers)
+        return headers, sb[1] + sb[3], all(h == 0 for h in headers)
 
     def get_parent(self, img):
         parent = None

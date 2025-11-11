@@ -31,28 +31,28 @@ def get_image_files(folder_path, full_path=True):
 if __name__ == "__main__":
     os.makedirs(OUTPUT_FOLDER_NAME, exist_ok=True)
 
-    source_folder_name = "Artis One"
-    output_folder_path = f"{OUTPUT_FOLDER_NAME}/{source_folder_name}"
-    # output_folder_path = OUTPUT_FOLDER_NAME
+    # source_folder_name = "Artis One"
+    # output_folder_path = f"{OUTPUT_FOLDER_NAME}/{source_folder_name}"
+    output_folder_path = OUTPUT_FOLDER_NAME
 
     processor = ProcessMain(output_folder_path)
 
     # ==========================
 
-    os.makedirs(output_folder_path, exist_ok=True)
-    image_names = get_image_files(f"{INPUT_FOLDER_NAME}/{source_folder_name}")
-    for image_name in image_names:
-        result = processor.run(image_name)
-        file_name = os.path.basename(image_name)
-        # save_to_json(result, f"{output_folder_path}/{file_name}")
-        save_to_csv(result, f"{output_folder_path}/{file_name}")
+    # os.makedirs(output_folder_path, exist_ok=True)
+    # image_names = get_image_files(f"{INPUT_FOLDER_NAME}/{source_folder_name}")
+    # for image_name in image_names:
+    #     result = processor.run(image_name)
+    #     file_name = os.path.basename(image_name)
+    #     # save_to_json(result, f"{output_folder_path}/{file_name}")
+    #     save_to_csv(result, f"{output_folder_path}/{file_name}")
 
     # ==========================
 
-    # input_image = "input/SPC_WIN_2025-11-07_08-26-03_021.png"
-    # result = processor.run(input_image)
-    # file_name = os.path.basename(input_image)
-    # save_to_json(result, f"{output_folder_path}/{file_name}")
-    # save_to_csv(result, f"{output_folder_path}/{file_name}")
+    input_image = "input/SPC_WIN_2025-10-09_22-28-12_003.png"
+    result = processor.run(input_image)
+    file_name = os.path.basename(input_image)
+    save_to_json(result, f"{output_folder_path}/{file_name}")
+    save_to_csv(result, f"{output_folder_path}/{file_name}")
 
     # ==========================

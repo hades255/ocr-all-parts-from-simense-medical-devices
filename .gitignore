@@ -2,6 +2,8 @@ images
 input
 output
 venvtest
+venv
+
 
 *.jpg
 *.png
