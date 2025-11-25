@@ -10,11 +10,11 @@ from utils.image_utils import crop_image
 
 
 class ProcessMain:
-    def __init__(self, output_folder_path):
+    def __init__(self, output_folder_path, use_gpu=True):
         print(f"🟠 Initializating main processor: {datetime.datetime.now()}")
         self.output_folder_path = output_folder_path
         self.ocr = PaddleOCR(
-            use_angle_cls=True, lang="en", use_gpu=True, show_log=False
+            use_angle_cls=True, lang="en", use_gpu=use_gpu, show_log=False
         )
         pass
 

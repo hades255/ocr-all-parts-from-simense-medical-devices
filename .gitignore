@@ -3,11 +3,13 @@ input
 output
 venvtest
 venv
-
+build
+dist
 
 *.jpg
 *.png
 *.json
 *.csv
+*.spec
 
 __pycache__
