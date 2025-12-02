@@ -1,6 +1,6 @@
 import re
 import numpy as np
-from utils.image_utils import crop_image, crop_white_background, show_image
+from utils.image_utils import crop_image, crop_white_background
 from processes.color_block_detector import ColorBlockDetector
 
 
